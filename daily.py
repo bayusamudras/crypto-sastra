@@ -15,6 +15,13 @@ CLI   : python3 daily.py [--dir data] [--url https://raw.githubusercontent.com/<
 Bahan riset, bukan nasihat keuangan.
 """
 import json, os, sys, time, urllib.request
+try: import curu
+except Exception: curu = None
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+def manual_community():
+    try: return {k.upper(): v for k, v in json.load(open(os.path.join(HERE, "community.json"), encoding="utf-8")).get("coins", {}).items()}
+    except Exception: return {}
 
 WEIGHTS = {"hunter": .40, "conviction": .25, "momentum": .20, "news": .15}
 TOP_N, AVOID_N = 5, 5
@@ -135,8 +142,9 @@ def llm_summary(picks, market, llm_call):
     except Exception as e:
         print("ringkasan LLM gagal:", str(e)[:100]); return None
 
-def build(hunt, news_items=None, prices=None, now=None, llm_call=None):
+def build(hunt, news_items=None, prices=None, now=None, llm_call=None, community=None):
     now = int(now or time.time()); cands = (hunt or {}).get("candidates") or []
+    community = manual_community() if community is None else community
     rows, avoid = [], []
     for c in cands:
         tot, parts, titles = score(c, news_items, now); veto = vetoed(c)
@@ -144,6 +152,7 @@ def build(hunt, news_items=None, prices=None, now=None, llm_call=None):
                "sector": (c.get("sector") or {}).get("tag"), "daily_score": tot, "parts": parts, "tier": c.get("tier"),
                "verdict": (c.get("conviction") or {}).get("verdict"), "links": c.get("links") or {}}
         if veto: row["why"] = veto; avoid.append(row); continue
+        if curu: row["curu"] = curu.analyze(c, community, now)
         row["why"] = reasons(c, parts, titles); row["risks"] = risks(c); row["invalidation"] = invalidation(c); row["news"] = titles
         rows.append(row)
     rows.sort(key=lambda r: -r["daily_score"])
@@ -151,11 +160,12 @@ def build(hunt, news_items=None, prices=None, now=None, llm_call=None):
     picks = [r for r in rows if r["daily_score"] >= 45][:TOP_N]
     avoid += [r for r in rows if r["daily_score"] < 45][:AVOID_N]
     avoid = sorted(avoid, key=lambda r: r["daily_score"])[:AVOID_N] if len(avoid) > AVOID_N else avoid
+    curu_picks = sorted([r for r in rows if (r.get("curu") or {}).get("score") is not None], key=lambda r: -r["curu"]["score"])[:TOP_N]
     market = market_view(prices, hunt or {})
     stale_h = round((now - _num((hunt or {}).get("generated_at"), now)) / 3600, 1)
     summary = llm_summary(picks, market, llm_call) or rule_summary(picks, avoid, market)
     return {"date": time.strftime("%Y-%m-%d", time.gmtime(now + 7 * 3600)), "generated_at": now, "hunt_age_hours": stale_h,
-            "market": market, "picks": picks, "avoid": avoid, "summary": summary,
+            "market": market, "picks": picks, "curu_picks": curu_picks, "avoid": avoid, "summary": summary,
             "method": "skor harian = Hunter 40% + keyakinan agen 25% + momentum 20% + berita 24 jam 15%; veto menyingkirkan koin sebelum diranking",
             "checked": len(cands), "disclaimer": "Bahan riset, bukan nasihat keuangan."}
 
@@ -165,6 +175,11 @@ def to_markdown(d):
     for i, p in enumerate(d["picks"], 1):
         L += [f"## {i}. ${p['symbol']} ({p['name']}) skor {p['daily_score']}", f"Sektor: {p.get('sector') or '-'} · verdict dewan: {p.get('verdict') or '-'} · bagian: {p['parts']}", "**Alasan**"]
         L += [f"- {x}" for x in p["why"]] + ["**Risiko**"] + [f"- {x}" for x in p["risks"]] + ["**Batal bila**"] + [f"- {x}" for x in p["invalidation"]] + [""]
+    if d.get("curu_picks"):
+        L += ["## Strategi CURU (Community, User, Revenue, Utility)"]
+        for p in d["curu_picks"]:
+            c = p["curu"]; L.append(f"- ${p['symbol']} CURU {c['score']} ({c['status']}): " + " · ".join(f"{k} {v['score'] if v['score'] is not None else 'n/a'}" for k, v in c["pillars"].items()))
+        L += ["_C tidak terukur bila radar sosial tidak terjangkau dan community.json kosong; U memakai proksi._", ""]
     if d["avoid"]:
         L += ["## Dihindari hari ini"] + [f"- ${a['symbol']}: {'; '.join(a['why'][:2]) if a.get('why') else 'skor harian rendah'}" for a in d["avoid"]]
     L += ["", f"_{d['disclaimer']} Metode: {d['method']}._"]

@@ -45,7 +45,7 @@ publish_pages() {
 }
 
 # Berkas konfigurasi manual (diedit dari menu Pengaturan di web) disegarkan dari branch main tiap siklus, tanpa menunggu job dimulai ulang.
-CFG_FILES="unlocks.json thesis_events.json smartmoney.json catalysts.json buyback.json macro.json founders.json"
+CFG_FILES="unlocks.json thesis_events.json smartmoney.json catalysts.json buyback.json macro.json founders.json community.json"
 sync_cfg() {
   git fetch -q --depth 1 origin main 2>/dev/null || return 0
   for f in $CFG_FILES; do

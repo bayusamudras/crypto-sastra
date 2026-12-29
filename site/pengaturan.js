@@ -12,9 +12,10 @@ const FIELDS=[['GEMINI_API_KEY','Google Gemini API key','LLM gratis (aistudio.go
  ['X_BEARER_TOKEN','X (Twitter) Bearer token','Sinyal sosial dari X; API X berbayar.',1],['X_ANALYSTS','Akun analis X','Pisahkan dengan koma, tanpa @. Contoh: LarkDavis,AltcoinGordon',0],
  ['CRYPTOPANIC_KEY','CryptoPanic key','Sumber berita tambahan (opsional).',1],
  ['TELEGRAM_BOT_TOKEN','Telegram bot token','Alert ke Telegram. Gunakan token baru; yang lama sudah bocor di chat.',1],['TELEGRAM_CHAT_ID','Telegram chat ID','ID chat tujuan alert.',0]];
-const FILES=['thesis_events.json','smartmoney.json','unlocks.json','catalysts.json','buyback.json','macro.json','founders.json'];
+const FILES=['thesis_events.json','smartmoney.json','unlocks.json','catalysts.json','buyback.json','macro.json','founders.json','community.json'];
 const TPL={'thesis_events.json':o=>{(o.events=o.events||[]).push({theme:'stablecoin',date:new Date().toISOString().slice(0,10),note:'isi catatan Anda',source:'https://',horizon:'Q1 2027'})},
  'smartmoney.json':o=>{(o.coins=o.coins||{}).SIMBOL={net_flow_usd_7d:0,net_flow_usd_14d:0,wallets_buying:0,wallets_selling:0,as_of:new Date().toISOString().slice(0,10)}},
+ 'community.json':o=>{(o.coins=o.coins||{}).SIMBOL={as_of:new Date().toISOString().slice(0,10),growth_30d_pct:0,members:0,note:'isi'}},
  'unlocks.json':o=>{o.SIMBOL=[{date:'2027-01-01',pct_circ:5,note:'isi'}]},'catalysts.json':o=>{(o.events=o.events||[]).push({symbol:'SIMBOL',date:'2027-01-01',type:'listing',polarity:1,note:'isi',source:'https://'})}};
 const st={sha:null};
 const SETK='cs_set';let SET=new Set();try{SET=new Set(JSON.parse(localStorage.getItem(SETK)||'[]'))}catch(e){}

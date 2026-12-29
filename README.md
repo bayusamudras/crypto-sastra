@@ -197,3 +197,7 @@ Catatan: auto-apply di Pengaturan kini menunggu 45 detik setelah simpan terakhir
 Menyusun daftar "koin potensial hari ini" dari data Hunter yang sudah ada, tanpa sumber data tambahan. Skor harian = Hunter 40% + keyakinan dewan agen 25% + momentum 20% + berita 24 jam 15%. Koin dengan veto dewan, proyek hantu, jebakan emisi, atau likuiditas sangat tipis disingkirkan sebelum diranking. Tiap pilihan memuat alasan, risiko, dan syarat batal. Hasil ada di `data/daily.json`, tampil di bagian "Riset hari ini" paling atas situs, dan dibuat ulang setiap Hunter menghasilkan data baru. Bila ada kunci LLM, ringkasan ditulis ulang LLM hanya dari data tersebut.
 
 Jalankan manual: `python3 daily.py --url https://raw.githubusercontent.com/<user>/<repo>/data/data --md`
+
+### Strategi CURU (`curu.py`)
+
+Setiap pilihan harian dinilai dengan empat pilar: **C**ommunity, **U**ser, **R**evenue, **U**tility (0-100). Revenue dan Utility berasal dari DefiLlama/CoinGecko. User memakai proksi (fee 7 hari vs 30 hari, kecepatan TVL, anomali volume) karena alamat aktif harian tidak tersedia gratis. Community hanya terukur bila radar Reddit/X terjangkau atau Anda mengisi `community.json` (menu Pengaturan, anggota/pertumbuhan 30 hari, berlaku 21 hari). Pilar tanpa data ditulis n/a dan tidak ditebak; skor CURU butuh minimal 3 pilar terukur.
