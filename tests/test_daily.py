@@ -31,3 +31,11 @@ def test_empty_and_run_caches():
     assert files["daily.json"].get("marker") == 1
 def test_markdown_renders():
     assert "## 1. $AAA" in daily.to_markdown(daily.build(hunt(cand("AAA")), [], {}, NOW))
+def test_announce_once_per_day_after_morning():
+    d = daily.build(hunt(cand("AAA")), [], {}, NOW); sent = []; files = {}
+    ld = lambda n, x: files.get(n, x); dp = lambda n, o: files.__setitem__(n, o); send = lambda e: sent.append(e) or ["ntfy"]
+    early = NOW - (NOW + 7 * 3600) % 86400 + 3600      # 01:00 WIB
+    assert not daily.announce(d, ld, dp, send, early) and not sent
+    late = early + 8 * 3600                              # 09:00 WIB
+    assert daily.announce(d, ld, dp, send, late) and not daily.announce(d, ld, dp, send, late + 600) and len(sent) == 1
+    files.clear(); assert not daily.announce(d, ld, dp, lambda e: [], late) and "daily_sent.json" not in files

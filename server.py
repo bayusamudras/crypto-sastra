@@ -636,7 +636,9 @@ def once():
             hunt_handoff(res, load, dump)
         except Exception as e: print("hunter gagal:", e)
     if daily:
-        try: daily.run(load, dump, news=list(NEWS.values()), prices=prices_api(), llm_call=llmx.default())
+        try:
+            daily.run(load, dump, news=list(NEWS.values()), prices=prices_api(), llm_call=llmx.default())
+            if notify: daily.tick(load, dump, notify.send_all)
         except Exception as e: print("riset harian gagal:", e)
     if notify:
         try: notify.fast_tick(load, dump, _mem.cg_prices if _mem else None)

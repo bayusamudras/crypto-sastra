@@ -190,6 +190,23 @@ def run(load, dump, news=None, prices=None, llm_call=None, now=None):
     d = build(hunt, news if news is not None else (load("news.json", {}) or {}).get("items", []), prices, now, llm_call)
     d["hunt_gen"] = hunt.get("generated_at"); dump("daily.json", d); return d
 
+def tick(load, dump, send, now=None):
+    """Dipanggil tiap siklus: kirim riset harian bila belum terkirim hari ini (WIB)."""
+    return announce(load("daily.json", None), load, dump, send, now)
+
+def announce(d, load, dump, send, now=None, hour_wib=7):
+    """Kirim ringkasan sekali per tanggal WIB, mulai jam hour_wib. Gagal kirim tidak menandai terkirim, jadi dicoba lagi siklus berikutnya."""
+    now = int(now or time.time()); wib = time.gmtime(now + 7 * 3600)
+    if wib.tm_hour < hour_wib or not d or not d.get("picks"): return False
+    st = load("daily_sent.json", {}) or {}
+    if st.get("date") == d["date"]: return False
+    top = "; ".join(f"${p['symbol']} (skor {p['daily_score']})" for p in d["picks"][:5])
+    text = f"{d['summary']}\nPilihan: {top}"
+    ev = {"type": "RISET", "symbol": "HARI INI", "text": text, "links": [], "ticket": "Detail alasan, risiko, dan syarat batal ada di situs (bagian Riset hari ini)."}
+    ok = send(ev)
+    if ok: dump("daily_sent.json", {"date": d["date"], "t": now, "channels": ok}); return True
+    return False
+
 def main(argv):
     src = "data"; md = "--md" in argv
     if "--dir" in argv: src = argv[argv.index("--dir") + 1]

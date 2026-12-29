@@ -15,7 +15,7 @@ import playbook
 
 DAY = 86400
 MAX_EVENTS, MAX_PER_RUN = 60, 10
-EMOJI = {"ENTRY": "🟢", "TP1": "💰", "TP2": "💰💰", "STOP": "🔴", "TRAIL": "🟠", "UNLOCK": "⏰", "REVIEW": "🔎", "TIME": "⌛", "EXIT": "🚪"}
+EMOJI = {"ENTRY": "🟢", "TP1": "💰", "TP2": "💰💰", "STOP": "🔴", "TRAIL": "🟠", "UNLOCK": "⏰", "REVIEW": "🔎", "TIME": "⌛", "EXIT": "🚪", "RISET": "📊"}
 PRIO = {"ENTRY": "high", "STOP": "urgent", "EXIT": "urgent", "UNLOCK": "high", "TRAIL": "high", "TP1": "default", "TP2": "default", "REVIEW": "low", "TIME": "default"}
 
 def _px(v): return "-" if v is None else (f"${v:.3f}" if v >= 1 else f"${v:.4g}")
