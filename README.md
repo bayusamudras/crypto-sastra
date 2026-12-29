@@ -191,3 +191,9 @@ Berjalan tiap siklus pengumpul (sekitar 3 menit), terpisah dari Hunter (kini tia
 - Per-detik sungguhan hanya berlaku untuk jam di bilah dan tampilan harga DEX; data analisis tetap menit-an.
 
 Catatan: auto-apply di Pengaturan kini menunggu 45 detik setelah simpan terakhir (tiap penyimpanan yang langsung memulai ulang membuat siklus pengumpul terpotong berulang). Gemini/Groq otomatis memilih model yang tersedia bila model bawaan ditolak (404). Papan eksekusi menjelaskan mengapa smart money tidak aktif (kunci/ID Dune belum lengkap, query kosong, kolom salah, atau tak ada simbol yang cocok).
+
+## Agen riset harian (`daily.py`)
+
+Menyusun daftar "koin potensial hari ini" dari data Hunter yang sudah ada, tanpa sumber data tambahan. Skor harian = Hunter 40% + keyakinan dewan agen 25% + momentum 20% + berita 24 jam 15%. Koin dengan veto dewan, proyek hantu, jebakan emisi, atau likuiditas sangat tipis disingkirkan sebelum diranking. Tiap pilihan memuat alasan, risiko, dan syarat batal. Hasil ada di `data/daily.json`, tampil di bagian "Riset hari ini" paling atas situs, dan dibuat ulang setiap Hunter menghasilkan data baru. Bila ada kunci LLM, ringkasan ditulis ulang LLM hanya dari data tersebut.
+
+Jalankan manual: `python3 daily.py --url https://raw.githubusercontent.com/<user>/<repo>/data/data --md`

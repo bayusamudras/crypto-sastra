@@ -12,6 +12,8 @@ Mode GitHub Actions: python3 server.py --once  -> satu siklus, hasil ditulis ke 
 import llm as llmx
 try: import notify
 except Exception: notify = None
+try: import daily
+except Exception: daily = None
 try: import memory as _mem
 except Exception: _mem = None
 import json, os, re, sys, time, threading, hashlib, math, queue, urllib.request, urllib.parse
@@ -633,6 +635,9 @@ def once():
             res = hunter.run(load, dump, news=list(NEWS.values()))
             hunt_handoff(res, load, dump)
         except Exception as e: print("hunter gagal:", e)
+    if daily:
+        try: daily.run(load, dump, news=list(NEWS.values()), prices=prices_api(), llm_call=llmx.default())
+        except Exception as e: print("riset harian gagal:", e)
     if notify:
         try: notify.fast_tick(load, dump, _mem.cg_prices if _mem else None)
         except Exception as e: print("notifikasi gagal:", e)
@@ -656,6 +661,9 @@ class H(BaseHTTPRequestHandler):
         elif path == "/api/prices": self._json(prices_api())
         elif path == "/api/stats": self._json(stats_api())
         elif path == "/api/hunt": self._json(HUNT or hunter.empty())
+        elif path == "/api/daily":
+            try: self._json(json.load(open(os.path.join(os.getenv("DATA_DIR", "data"), "daily.json"), encoding="utf-8")))
+            except Exception: self._json({})
         elif path == "/api/scan/index": self._json(sorted([scan.index_entry(r) for r in SCANS.values()], key=lambda e: e["symbol"]) if scan else [])
         elif path == "/api/scan":
             sym = (urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("symbol", [""])[0] or "").upper()

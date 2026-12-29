@@ -328,6 +328,7 @@ footer p{margin:0;max-width:78ch}
 <div class="banner notice" id="notice" role="status" hidden><div class="wrap"><span id="noticeTxt"></span> <button class="btnl" id="noticeBtn" type="button">Coba lagi</button></div></div>
 <div class="banner" id="banner" hidden><div class="wrap">Mode pratinjau: semua berita di bawah adalah data contoh. Jalankan server Crypto Sastra untuk berita live dan harga nyata.</div></div>
 
+<section class="wrap" id="daily" aria-label="Riset hari ini" style="padding-top:18px"><div class="panel" id="dailyBox"><h2>Riset hari ini</h2><p class="sub">Memuat…</p></div></section>
 <section class="wrap" id="exec" aria-label="Papan eksekusi" style="padding-top:18px"><div id="fresh" class="mut freshbar" role="status" aria-live="off"></div><div class="panel" id="execBox"><h2>Papan eksekusi</h2><p class="sub">Memuat…</p></div></section>
 <section class="wrap hero" aria-label="Hunter">
   <div>
@@ -354,7 +355,7 @@ footer p{margin:0;max-width:78ch}
   <section class="panel" id="hThesis" style="margin-bottom:14px"></section>
   <section class="panel" id="hSectors" style="margin-bottom:14px"></section>
   <div id="hList"><div class="scanwait">Memuat hasil Hunter…</div></div>
-  <div class="hgrid">
+  <div class="hbody">
     <section class="panel" id="hManual"></section>
     <section class="panel" id="hAnalyst"></section>
     <section class="panel" id="hSrc"></section>
@@ -846,6 +847,14 @@ function smWhy(d){
     return 'Dune mengembalikan '+dn.rows+' baris, tetapi tidak ada simbolnya yang cocok dengan '+(d.candidates||[]).length+' kandidat saat ini (cocok: '+(s.matched||0)+'). Query perlu memuat simbol token kecil yang dipindai Hunter.'}
   if(dn.key||dn.query_id)return 'Dune belum lengkap: '+(dn.key?'':'DUNE_API_KEY belum terisi. ')+(dn.query_id?'':'DUNE_QUERY_ID belum terisi.');
   return 'Belum ada sumber: isi DUNE_API_KEY + DUNE_QUERY_ID di Pengaturan, atau smartmoney.json (maks 7 hari; terisi '+(s.manual||0)+' koin).'}
+function renderDaily(r){
+  const el=$('#dailyBox');if(!el)return;
+  if(!r||!(r.picks||[]).length){el.innerHTML='<h2>Riset hari ini</h2><p class="sub">'+(r&&r.summary?esc(r.summary):'Belum ada riset harian: tunggu siklus Hunter berikutnya.')+'</p>';return}
+  const px=v=>v==null?'-':v>=1?'$'+v.toFixed(3):'$'+v.toPrecision(3);
+  const old=r.hunt_age_hours>3?`<div class="scanwait" style="margin-bottom:10px">Data Hunter berumur ${r.hunt_age_hours} jam.</div>`:'';
+  el.innerHTML=`<h2>Riset hari ini · ${esc(r.date)}</h2><p class="sub">${esc(r.summary)}</p>${old}`+r.picks.map((p,i)=>`<details class="hc" ${i===0?'open':''} style="margin-bottom:8px"><summary style="display:block"><b>${i+1}. $${esc(p.symbol)}</b> <span class="mut">${esc(p.name||'')} · ${esc(p.sector||'-')}</span> <span class="pill pantau">skor ${p.daily_score}</span> <span class="mut">${px(p.price)}</span></summary>
+   <div class="hbody"><div><h4>Alasan</h4><ul>${p.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div><div><h4>Risiko</h4><ul>${p.risks.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><h4 style="margin-top:10px">Batal bila</h4><ul>${p.invalidation.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div></div></details>`).join('')+(r.avoid&&r.avoid.length?`<p class="mut" style="font-size:13px;margin:10px 0 0">Dihindari hari ini: ${r.avoid.map(a=>'$'+esc(a.symbol)).join(', ')}</p>`:'')+`<p class="mut" style="font-size:12.5px;margin:8px 0 0">${esc(r.method)}. ${esc(r.disclaimer)}</p>`}
+async function loadDaily(){try{renderDaily(await getJSON('/api/daily'))}catch(e){renderDaily(null)}}
 function renderExec(d){
   const el=$('#execBox');if(!el)return;const pb=d.playbook;
   if(!pb){el.innerHTML='<h2>Papan eksekusi</h2><p class="sub">Belum tersedia: data Hunter versi lama atau belum dimuat. Tunggu siklus berikutnya.</p>';return}
@@ -909,7 +918,7 @@ document.addEventListener('click',e=>{if(e.target.id==='hRetry'){H.data=null;$('
 $('#hList').addEventListener('click',e=>{const b=e.target.closest('[data-scan]');if(b){e.preventDefault();openScan(b.dataset.scan)}});
 $('#hList').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.dataset.id){d.open?openH.add(d.dataset.id):openH.delete(d.dataset.id)}},true);
 setInterval(()=>{if(!S.demo)initHuntQuiet()},300000);
-async function initHuntQuiet(){try{const r=await getJSON('/api/hunt');if((r.candidates||[]).length&&(!H.data||r.generated_at!==H.data.generated_at)){H.data=r;renderHunt();liveTick()}}catch(e){}loadAlerts()}
+async function initHuntQuiet(){loadDaily();try{const r=await getJSON('/api/hunt');if((r.candidates||[]).length&&(!H.data||r.generated_at!==H.data.generated_at)){H.data=r;renderHunt();liveTick()}}catch(e){}loadAlerts()}
 
 /* ---------- interaksi ---------- */
 $$('.seg button').forEach(b=>b.onclick=()=>{S.dir=b.dataset.dir;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed()});
@@ -934,7 +943,7 @@ function copy(txt){
 }
 
 /* ---------- data live ---------- */
-const STATIC_MAP={'/api/news':'data/news.json','/api/top5':'data/top5.json','/api/predictions':'data/predictions.json','/api/stats':'data/stats.json','/api/prices':'data/prices.json','/api/scan/index':'data/scan/index.json','/api/hunt':'data/hunt.json'};
+const STATIC_MAP={'/api/news':'data/news.json','/api/top5':'data/top5.json','/api/predictions':'data/predictions.json','/api/stats':'data/stats.json','/api/prices':'data/prices.json','/api/scan/index':'data/scan/index.json','/api/hunt':'data/hunt.json','/api/daily':'data/daily.json'};
 const staticPath=u=>{if(STATIC_MAP[u])return STATIC_MAP[u];const m=u.match(/^\/api\/scan\?symbol=([A-Z0-9]+)/);if(m)return 'data/scan/'+m[1]+'.json';throw new Error('unknown')};
 const why=e=>{const m=String(e&&e.message||e);return m==='429'?'batas pemakaian terlampaui (429)':m==='404'?'berkas data belum dibuat (404)':/^\d+$/.test(m)?'server menjawab '+m:e&&e.name==='AbortError'?'waktu habis (timeout 12 detik)':'jaringan tidak terjangkau'};
 const fj=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
