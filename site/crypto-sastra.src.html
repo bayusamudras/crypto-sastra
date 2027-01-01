@@ -293,6 +293,10 @@ footer p{margin:0;max-width:78ch}
 .dkv{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;font-size:13.5px;border-bottom:1px dashed var(--line)}.dkv span{color:var(--mut)}.dkv b{font-weight:600;text-align:right}.dkv .ok{color:var(--up)}.dkv .bad{color:var(--dn)}
 [id]{scroll-margin-top:76px}
 .freshbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;margin:0 0 8px}.freshbar b{color:var(--fg);font-weight:600}.freshbar .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block;margin-right:5px}.freshbar .dot.on{background:var(--up);animation:pulse 2s infinite}.freshbar .dot.old{background:var(--dn)}.lp.up{color:var(--up)}.lp.dn{color:var(--dn)}
+.na{border-left:3px solid var(--warn,#e0a030);padding:2px 0 2px 16px;margin:0 0 18px}.na.kuat{border-color:var(--bad,#e05a4f)}.na.pantau{border-color:var(--mut)}
+.na .nm{font-size:12.5px;color:var(--mut)}.na h3{font-size:15.5px;margin:4px 0 8px;font-weight:600}.na .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.na .chip{border:1px solid var(--line,#2a3542);border-radius:6px;padding:3px 9px;font-size:13px}.na .chip b.L{color:#3fcf8e}.na .chip b.S{color:#ef6a5e}
+.na .mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mut);margin:4px 0}.na details{margin-top:6px}.na summary{cursor:pointer;font-size:13.5px}
 </style>
 
 <header class="top">
@@ -320,6 +324,7 @@ footer p{margin:0;max-width:78ch}
 <div class="banner notice" id="notice" role="status" hidden><div class="wrap"><span id="noticeTxt"></span> <button class="btnl" id="noticeBtn" type="button">Coba lagi</button></div></div>
 <div class="banner" id="banner" hidden><div class="wrap">Mode pratinjau: semua berita di bawah adalah data contoh. Jalankan server Crypto Sastra untuk berita live dan harga nyata.</div></div>
 
+<section class="wrap" id="nalerts" aria-label="Peringatan berita proyek" style="padding-top:18px"><div class="panel" id="nalertBox"><h2>Peringatan berita proyek</h2><p class="sub">Memuat…</p></div></section>
 <section class="wrap" id="daily" aria-label="Riset hari ini" style="padding-top:18px"><div class="panel" id="dailyBox"><h2>Riset hari ini</h2><p class="sub">Memuat…</p></div></section>
 <section class="wrap" id="exec" aria-label="Papan eksekusi" style="padding-top:18px"><div id="fresh" class="mut freshbar" role="status" aria-live="off"></div><div class="panel" id="execBox"><h2>Papan eksekusi</h2><p class="sub">Memuat…</p></div></section>
 <section class="wrap hero" aria-label="Hunter">
@@ -843,6 +848,23 @@ function curuBox(p){const c=p.curu;if(!c)return '';
   const chip=(k,v)=>`<span class="pill ${v.score==null?'':v.score>=60?'prioritas':'pantau'}" title="${esc(v.note)}" style="margin:0 6px 6px 0;display:inline-block">${k} ${v.score==null?'n/a':Math.round(v.score)}${v.proxy?' (proksi)':''}</span>`;
   const L={C:'Community',U:'User',R:'Revenue',T:'Utility'};
   return `<div class="full"><h4>CURU ${c.score==null?'(data kurang)':c.score+' · '+esc(c.status)}</h4><div>${Object.entries(c.pillars).map(([k,v])=>chip(L[k],v)).join('')}</div><ul>${Object.entries(c.pillars).map(([k,v])=>`<li><b>${L[k]}:</b> ${esc(v.note)}</li>`).join('')}</ul></div>`}
+function renderNewsAlerts(r){
+  const el=$('#nalertBox');if(!el)return;const A=(r&&r.alerts)||[];
+  const px=v=>v==null?'-':v>=1?'$'+v.toLocaleString('en-US',{maximumFractionDigits:2}):'$'+v.toPrecision(3);
+  const tm=t=>new Date(t*1000).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB';
+  if(!A.length){el.innerHTML='<h2>Peringatan berita proyek</h2><p class="sub">Tidak ada berita segar (48 jam) dari sumber kredibel yang berdampak pada proyek tertentu saat ini. Itu wajar: berita lama dan arsip sengaja tidak ditampilkan.</p>';return}
+  el.innerHTML=`<h2>Peringatan berita proyek</h2><p class="sub">Arah LONG atau SHORT hanya menunjukkan sisi yang diuntungkan atau terancam oleh berita ini. Ini daftar periksa risiko beserta patokan waktu dan harga keluar, bukan saran beli atau jual.</p>`+A.map(a=>{
+   const p=a.plan,L=a.side==='LONG';
+   return `<div class="na ${esc(a.level)}"><div class="nm">${esc(a.event||'Berita')} · ${esc(a.level)} · ${a.n_sources} sumber · ${esc(a.sources.join(', '))} · ${ago(a.published)}</div>
+   <h3>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(a.title)}</a>`:esc(a.title)}</h3>
+   <div class="chips"><span class="chip">${esc(a.symbol)} <b class="${L?'L':'S'}">${a.side}</b></span>${(a.related||[]).map(s=>`<span class="chip mut">${esc(s)} terkait</span>`).join('')}</div>
+   <div style="font-size:14px">${esc(a.impact||'')}</div>
+   <div class="mono">${esc(a.symbol)} ${px(a.price)}${a.move_pct!=null?` (${a.move_pct>0?'+':''}${a.move_pct.toFixed(2)}% sejak berita, ${esc(a.reaction)})`:' ('+esc(a.reaction)+')'}</div>
+   ${a.late?'<div class="warnTxt" style="font-size:13.5px">Harga sudah naik jauh sejak berita: jangan mengejar, tunggu koreksi.</div>':''}
+   ${p?`<details ${a.level==='kuat'?'open':''}><summary><b>${L?'Kapan keluar':'Kapan tinjau ulang'}</b> · jendela ${tm(p.sell_from)} sampai ${tm(p.sell_until)}${L&&p.tp1?' · TP1 '+px(p.tp1)+' · stop '+px(p.stop):''}</summary>
+     <ul>${p.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${(a.expect||[]).length?'<div class="mut" style="font-size:13px">Yang perlu dipantau: '+a.expect.map(esc).join('; ')+'</div>':''}
+     <div class="mut" style="font-size:13px;margin-top:4px">${esc(a.verify)}</div></details>`:'<div class="mut" style="font-size:13px">Harga proyek belum tersedia, patokan harga tidak dihitung. Jendela waktu: '+tm(a.plan&&a.plan.sell_from||a.published)+'.</div>'}</div>`}).join('')+`<p class="mut" style="font-size:12.5px;margin:0">${esc(r.rule)}. ${esc(r.disclaimer)}</p>`}
+async function loadNewsAlerts(){try{renderNewsAlerts(await getJSON('/api/newsalerts'))}catch(e){renderNewsAlerts(null)}}
 function renderDaily(r){
   const el=$('#dailyBox');if(!el)return;
   if(!r||!(r.picks||[]).length){el.innerHTML='<h2>Riset hari ini</h2><p class="sub">'+(r&&r.summary?esc(r.summary):'Belum ada riset harian: tunggu siklus Hunter berikutnya.')+'</p>';return}
@@ -914,7 +936,7 @@ document.addEventListener('click',e=>{if(e.target.id==='hRetry'){H.data=null;$('
 $('#hList').addEventListener('click',e=>{const b=e.target.closest('[data-scan]');if(b){e.preventDefault();openScan(b.dataset.scan)}});
 $('#hList').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.dataset.id){d.open?openH.add(d.dataset.id):openH.delete(d.dataset.id)}},true);
 setInterval(()=>{if(!S.demo)initHuntQuiet()},300000);
-async function initHuntQuiet(){loadDaily();try{const r=await getJSON('/api/hunt');if((r.candidates||[]).length&&(!H.data||r.generated_at!==H.data.generated_at)){H.data=r;renderHunt();liveTick()}}catch(e){}loadAlerts()}
+async function initHuntQuiet(){loadDaily();loadNewsAlerts();try{const r=await getJSON('/api/hunt');if((r.candidates||[]).length&&(!H.data||r.generated_at!==H.data.generated_at)){H.data=r;renderHunt();liveTick()}}catch(e){}loadAlerts()}
 
 /* ---------- interaksi ---------- */
 $$('.seg button').forEach(b=>b.onclick=()=>{S.dir=b.dataset.dir;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed()});
@@ -939,7 +961,7 @@ function copy(txt){
 }
 
 /* ---------- data live ---------- */
-const STATIC_MAP={'/api/news':'data/news.json','/api/top5':'data/top5.json','/api/predictions':'data/predictions.json','/api/stats':'data/stats.json','/api/prices':'data/prices.json','/api/scan/index':'data/scan/index.json','/api/hunt':'data/hunt.json','/api/daily':'data/daily.json'};
+const STATIC_MAP={'/api/news':'data/news.json','/api/top5':'data/top5.json','/api/predictions':'data/predictions.json','/api/stats':'data/stats.json','/api/prices':'data/prices.json','/api/scan/index':'data/scan/index.json','/api/hunt':'data/hunt.json','/api/daily':'data/daily.json','/api/newsalerts':'data/newsalerts.json'};
 const staticPath=u=>{if(STATIC_MAP[u])return STATIC_MAP[u];const m=u.match(/^\/api\/scan\?symbol=([A-Z0-9]+)/);if(m)return 'data/scan/'+m[1]+'.json';throw new Error('unknown')};
 const why=e=>{const m=String(e&&e.message||e);return m==='429'?'batas pemakaian terlampaui (429)':m==='404'?'berkas data belum dibuat (404)':/^\d+$/.test(m)?'server menjawab '+m:e&&e.name==='AbortError'?'waktu habis (timeout 12 detik)':'jaringan tidak terjangkau'};
 const fj=async u=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
@@ -994,7 +1016,7 @@ async function init(){
     S.top=calcTop(Object.values(S.items));S.pred=calcPred(Object.values(S.items));
     setLive('demo','pratinjau');$('#banner').hidden=false;$('#foot').textContent='mode pratinjau';renderAll();initScan();initHunt();return}
   if(S.demo){$('#banner').hidden=false}
-  renderAll();await loadSide();initScan();initHunt();loadAlerts();loadHeartbeat();
+  renderAll();await loadSide();initScan();initHunt();loadDaily();loadNewsAlerts();loadAlerts();loadHeartbeat();
   if(S.static){
     setLive(S.demo?'demo':'on','data diperbarui berkala');
     setInterval(()=>{if(!document.hidden)refreshStatic()},30000);setInterval(()=>{if(!document.hidden)initHuntQuiet()},60000);return}

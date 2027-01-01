@@ -14,6 +14,8 @@ try: import notify
 except Exception: notify = None
 try: import daily
 except Exception: daily = None
+try: import newsalerts
+except Exception: newsalerts = None
 try: import memory as _mem
 except Exception: _mem = None
 import json, os, re, sys, time, threading, hashlib, math, queue, urllib.request, urllib.parse
@@ -304,9 +306,18 @@ def push(item, kind="news"):
         try: q.put_nowait(msg)
         except Exception: pass
 
+def url_date(url):
+    """Tanggal dari pola /YYYY/MM/DD/ atau /YYYY/MM/ di URL artikel (None bila tidak ada)."""
+    m = re.search(r"/(20\d{2}|19\d{2})/(0[1-9]|1[0-2])(?:/(0[1-9]|[12]\d|3[01]))?(?:/|$)", url or "")
+    if not m: return None
+    try: return time.mktime((int(m.group(1)), int(m.group(2)), int(m.group(3) or 1), 0, 0, 0, 0, 0, -1))
+    except Exception: return None
+
 def ingest(source, title, summary, url, published, cred):
     title, summary = clean(title), clean(summary)[:500]
     if not title: return
+    ud = url_date(url)
+    if ud and ud < published - 86400: published = ud        # feed tanpa tanggal terbaca: artikel arsip jangan dianggap baru
     _id = hashlib.sha1((url or title).encode()).hexdigest()[:12]
     if ONCE and published < time.time() - 72 * 3600: return   # abaikan berita > 72 jam pada mode siklus
     with LOCK:
@@ -635,6 +646,9 @@ def once():
             res = hunter.run(load, dump, news=list(NEWS.values()))
             hunt_handoff(res, load, dump)
         except Exception as e: print("hunter gagal:", e)
+    if newsalerts:
+        try: newsalerts.run(load, dump, items=list(NEWS.values()), prices=prices_api())
+        except Exception as e: print("peringatan berita gagal:", e)
     if daily:
         try:
             daily.run(load, dump, news=list(NEWS.values()), prices=prices_api(), llm_call=llmx.default())
@@ -663,6 +677,9 @@ class H(BaseHTTPRequestHandler):
         elif path == "/api/prices": self._json(prices_api())
         elif path == "/api/stats": self._json(stats_api())
         elif path == "/api/hunt": self._json(HUNT or hunter.empty())
+        elif path == "/api/newsalerts":
+            try: self._json(json.load(open(os.path.join(os.getenv("DATA_DIR", "data"), "newsalerts.json"), encoding="utf-8")))
+            except Exception: self._json({})
         elif path == "/api/daily":
             try: self._json(json.load(open(os.path.join(os.getenv("DATA_DIR", "data"), "daily.json"), encoding="utf-8")))
             except Exception: self._json({})

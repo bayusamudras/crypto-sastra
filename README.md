@@ -201,3 +201,7 @@ Jalankan manual: `python3 daily.py --url https://raw.githubusercontent.com/<user
 ### Strategi CURU (`curu.py`)
 
 Setiap pilihan harian dinilai dengan empat pilar: **C**ommunity, **U**ser, **R**evenue, **U**tility (0-100). Revenue dan Utility berasal dari DefiLlama/CoinGecko. User memakai proksi (fee 7 hari vs 30 hari, kecepatan TVL, anomali volume) karena alamat aktif harian tidak tersedia gratis. Community hanya terukur bila radar Reddit/X terjangkau atau Anda mengisi `community.json` (menu Pengaturan, anggota/pertumbuhan 30 hari, berlaku 21 hari). Pilar tanpa data ditulis n/a dan tidak ditebak; skor CURU butuh minimal 3 pilar terukur.
+
+## Peringatan berita proyek (`newsalerts.py`)
+
+Panel "Peringatan berita proyek" di bagian atas situs. Hanya berita segar (48 jam) dari sumber berkredibilitas >= 60% dengan arah dan skor dampak >= 40 yang lolos; duplikat digabung menjadi "N sumber". Tiap peringatan menunjukkan arah LONG/SHORT (sisi yang diuntungkan atau terancam, bukan perintah), reaksi harga sejak berita, stop/TP1/TP2, dan jendela waktu jual dari jenis kejadian, plus aturan keluar lebih awal. Artikel arsip tanpa tanggal di feed (mis. blog lama) dibuang lewat tanggal di URL. Data: `data/newsalerts.json`.
