@@ -9,7 +9,7 @@ except Exception: seed = "null"
 src = src.replace("/*SEED_HUNT*/null", json.dumps(json.loads(seed), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
 page = ('<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-        '<meta name="theme-color" content="#0D1020">\n</head>\n<body>\n' + src + '\n</body>\n</html>\n')
+        '<meta name="theme-color" content="#1B1A18">\n</head>\n<body>\n' + src + '\n</body>\n</html>\n')
 open(os.path.join(here, "static", "index.html"), "w", encoding="utf-8").write(page)
 print("OK -> static/index.html", len(page), "bytes")
 
@@ -20,7 +20,7 @@ head = head.replace("<title>Crypto Sastra</title>", "<title>Pengaturan · Crypto
 head = re.sub(r'<meta name="description"[^>]*>', '<meta name="description" content="Pengaturan API key dan konfigurasi Crypto Sastra.">', head)
 rd = lambda n: open(os.path.join(here, "site", n), encoding="utf-8").read()
 sb = rd("sealedbox.min.js").replace("</", "<\\/")
-page2 = ('<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#0D1020">\n<meta name="robots" content="noindex">\n'
+page2 = ('<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#1B1A18">\n<meta name="robots" content="noindex">\n'
          + head + rd("pengaturan.css") + "</style>\n</head>\n<body>\n" + rd("pengaturan.body.html") + "<script>" + sb + "</script>\n<script>\n" + rd("pengaturan.js").replace("</", "<\\/") + "\n</script>\n</body>\n</html>\n")
 open(os.path.join(here, "static", "pengaturan.html"), "w", encoding="utf-8").write(page2)
 print("OK -> static/pengaturan.html", len(page2), "bytes")
