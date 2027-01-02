@@ -38,7 +38,7 @@ POLL = int(os.getenv("POLL_SECONDS", "20"))           # makin kecil makin cepat 
 ANTHROPIC_KEY = os.getenv("ANTHROPIC_API_KEY", "")    # opsional: analisis mendalam oleh Claude
 CRYPTOPANIC_KEY = os.getenv("CRYPTOPANIC_KEY", "")    # opsional
 X_BEARER = os.getenv("X_BEARER_TOKEN", "")            # opsional: X/Twitter API v2
-X_ACCOUNTS = os.getenv("X_ACCOUNTS", "binance,coinbase,SECGov,whale_alert,tier10k,WatcherGuru").split(",")
+X_ACCOUNTS = [a.strip().lstrip("@") for a in (os.getenv("X_ACCOUNTS") or "binance,coinbase,SECGov,whale_alert,tier10k,WatcherGuru").split(",") if a.strip()]   # kosong = bawaan
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")        # opsional: alert Telegram
 TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")           # ID chat/grup/channel tujuan (bisa beberapa, pisah koma)
 ALERT_MIN = int(os.getenv("ALERT_MIN_SCORE", "70"))   # skor minimum untuk dikirim

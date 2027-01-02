@@ -47,6 +47,7 @@ jobs:
           DUNE_QUERY_ID: ${{ secrets.DUNE_QUERY_ID }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           X_ANALYSTS: ${{ secrets.X_ANALYSTS }}
+          X_ACCOUNTS: ${{ secrets.X_ACCOUNTS }}
           CRYPTOPANIC_KEY: ${{ secrets.CRYPTOPANIC_KEY }}
           ALERT_MIN_SCORE: "70"
           LOOP_SECONDS: "20400"
